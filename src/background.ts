@@ -25,7 +25,7 @@ const ICON_GREY: IconPaths = {
 };
 
 /**
- * Extract domain from URL for cookie setting
+ * Extract root domain from URL for cookie setting
  * Returns domain in format suitable for subdomain-wide cookies (e.g., ".example.com")
  */
 function getDomainFromUrl(url: string): string | null {
@@ -42,8 +42,22 @@ function getDomainFromUrl(url: string): string | null {
       return hostname;
     }
 
-    // For regular domains, prepend dot for subdomain support
-    return `.${hostname}`;
+    // Extract root domain (e.g., foo.bar.example.com -> example.com)
+    const parts = hostname.split('.');
+
+    // Handle multi-part TLDs (e.g., .co.uk, .com.au)
+    const multiPartTlds = ['co.uk', 'com.au', 'co.nz', 'co.za', 'com.br'];
+    const lastTwoParts = parts.slice(-2).join('.');
+
+    if (multiPartTlds.includes(lastTwoParts)) {
+      // Multi-part TLD: take last 3 parts (domain + multi-part TLD)
+      const rootDomain = parts.slice(-3).join('.');
+      return `.${rootDomain}`;
+    }
+
+    // Standard TLD: take last 2 parts (domain + TLD)
+    const rootDomain = parts.slice(-2).join('.');
+    return `.${rootDomain}`;
   } catch {
     return null;
   }
@@ -107,7 +121,7 @@ async function removeXdebugCookie(url: string): Promise<void> {
       url: url,
     });
 
-    for (const cookie of cookies) {
+    for (const _cookie of cookies) {
       await browser.cookies.remove({
         url: url,
         name: COOKIE_NAME,
