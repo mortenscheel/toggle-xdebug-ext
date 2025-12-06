@@ -3,7 +3,7 @@
   "name": "Toggle Xdebug",
   "version": "1.0.0",
   "description": "Toggle Xdebug cookie for debugging PHP applications",
-  "permissions": ["cookies", "activeTab", "scripting"],
+  "permissions": ["cookies", "activeTab"],
   "host_permissions": ["<all_urls>"],
   "background": {
     "service_worker": "background.js"

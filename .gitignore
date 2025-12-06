@@ -37,4 +37,4 @@ pnpm-debug.log*
 
 # web-ext
 web-ext-artifacts/
-/.claude/settings.local.json
+.amo-metadata.json

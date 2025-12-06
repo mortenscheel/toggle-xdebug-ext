@@ -50,6 +50,11 @@ Firefox:
 npm run dev:firefox
 ```
 
+Brave (macOS):
+```bash
+npm run dev:brave
+```
+
 ### Packaging
 
 Package the extension for distribution:
@@ -64,13 +69,32 @@ This creates `.zip` files in the `dist/` directory.
 
 ### Firefox Signing
 
-To sign the extension for Firefox:
+To sign the extension for Firefox Add-ons:
 
-```bash
-npm run sign:firefox
-```
+1. **Get API credentials** from [Mozilla Add-ons Developer Hub](https://addons.mozilla.org/en-US/developers/addon/api/key/)
 
-Note: You'll need to configure your Firefox API credentials first.
+2. **Create a `.env` file** from the example:
+   ```bash
+   cp .env.example .env
+   ```
+
+3. **Add your credentials** to `.env`:
+   ```bash
+   WEB_EXT_API_KEY=user:12345678:123      # Copy "JWT issuer" from Mozilla
+   WEB_EXT_API_SECRET=your-secret-here    # Copy "JWT secret" from Mozilla
+   WEB_EXT_CHANNEL=unlisted               # "unlisted" (self-host) or "listed" (on AMO)
+   ```
+
+4. **Sign the extension**:
+   ```bash
+   npm run sign:firefox
+   ```
+
+The signed `.xpi` file will be created in the `web-ext-artifacts/` directory.
+
+**Channel options:**
+- `unlisted` - Self-distributed (not listed on addons.mozilla.org)
+- `listed` - Published on addons.mozilla.org (requires manual review)
 
 ### Code Quality
 

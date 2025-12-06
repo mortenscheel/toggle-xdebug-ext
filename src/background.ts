@@ -2,26 +2,29 @@ import browser from 'webextension-polyfill';
 
 const COOKIE_NAME = 'XDEBUG_SESSION';
 const COOKIE_VALUE = '1';
+const IS_DEV = import.meta.env.DEV;
 
-interface IconPaths {
-  16: string;
-  32: string;
-  48: string;
-  128: string;
-}
+// Development-only logging
+const log = {
+  info: (...args: unknown[]) => IS_DEV && console.log(...args),
+  error: (...args: unknown[]) => IS_DEV && console.error(...args),
+  warn: (...args: unknown[]) => IS_DEV && console.warn(...args),
+};
+
+type IconPaths = Record<string, string>;
 
 const ICON_GREEN: IconPaths = {
-  16: 'icons/icon-green-16.png',
-  32: 'icons/icon-green-32.png',
-  48: 'icons/icon-green-48.png',
-  128: 'icons/icon-green-128.png',
+  '16': 'icons/icon-green-16.png',
+  '32': 'icons/icon-green-32.png',
+  '48': 'icons/icon-green-48.png',
+  '128': 'icons/icon-green-128.png',
 };
 
 const ICON_GREY: IconPaths = {
-  16: 'icons/icon-grey-16.png',
-  32: 'icons/icon-grey-32.png',
-  48: 'icons/icon-grey-48.png',
-  128: 'icons/icon-grey-128.png',
+  '16': 'icons/icon-grey-16.png',
+  '32': 'icons/icon-grey-32.png',
+  '48': 'icons/icon-grey-48.png',
+  '128': 'icons/icon-grey-128.png',
 };
 
 /**
@@ -45,11 +48,16 @@ function getDomainFromUrl(url: string): string | null {
     // Extract root domain (e.g., foo.bar.example.com -> example.com)
     const parts = hostname.split('.');
 
+    // Edge case: hostname with fewer than 2 parts
+    if (parts.length < 2) {
+      return `.${hostname}`;
+    }
+
     // Handle multi-part TLDs (e.g., .co.uk, .com.au)
     const multiPartTlds = ['co.uk', 'com.au', 'co.nz', 'co.za', 'com.br'];
     const lastTwoParts = parts.slice(-2).join('.');
 
-    if (multiPartTlds.includes(lastTwoParts)) {
+    if (multiPartTlds.includes(lastTwoParts) && parts.length >= 3) {
       // Multi-part TLD: take last 3 parts (domain + multi-part TLD)
       const rootDomain = parts.slice(-3).join('.');
       return `.${rootDomain}`;
@@ -64,6 +72,13 @@ function getDomainFromUrl(url: string): string | null {
 }
 
 /**
+ * Get the appropriate browser action API (Chrome MV3 vs Firefox MV2)
+ */
+function getBrowserAction() {
+  return browser.action ?? browser.browserAction;
+}
+
+/**
  * Check if Xdebug cookie exists for the given domain
  */
 async function hasXdebugCookie(url: string): Promise<boolean> {
@@ -75,7 +90,7 @@ async function hasXdebugCookie(url: string): Promise<boolean> {
 
     return cookies.length > 0 && cookies[0].value === COOKIE_VALUE;
   } catch (error) {
-    console.error('Error checking cookie:', error);
+    log.error('Error checking cookie:', error);
     return false;
   }
 }
@@ -87,7 +102,7 @@ async function setXdebugCookie(url: string): Promise<void> {
   try {
     const domain = getDomainFromUrl(url);
     if (!domain) {
-      console.error('Invalid domain for URL:', url);
+      log.error('Invalid domain for URL:', url);
       return;
     }
 
@@ -105,9 +120,9 @@ async function setXdebugCookie(url: string): Promise<void> {
       sameSite: 'lax',
     });
 
-    console.log(`Xdebug cookie set for domain: ${domain}`);
+    log.info(`Xdebug cookie set for domain: ${domain}`);
   } catch (error) {
-    console.error('Error setting cookie:', error);
+    log.error('Error setting cookie:', error);
   }
 }
 
@@ -116,21 +131,15 @@ async function setXdebugCookie(url: string): Promise<void> {
  */
 async function removeXdebugCookie(url: string): Promise<void> {
   try {
-    const cookies = await browser.cookies.getAll({
-      name: COOKIE_NAME,
+    // Remove cookie by name and URL (removes all matching cookies)
+    await browser.cookies.remove({
       url: url,
+      name: COOKIE_NAME,
     });
 
-    for (const _cookie of cookies) {
-      await browser.cookies.remove({
-        url: url,
-        name: COOKIE_NAME,
-      });
-    }
-
-    console.log('Xdebug cookie removed');
+    log.info('Xdebug cookie removed');
   } catch (error) {
-    console.error('Error removing cookie:', error);
+    log.error('Error removing cookie:', error);
   }
 }
 
@@ -141,23 +150,16 @@ async function updateIcon(tabId: number, url: string): Promise<void> {
   try {
     const isEnabled = await hasXdebugCookie(url);
     const icon = isEnabled ? ICON_GREEN : ICON_GREY;
+    const browserAction = getBrowserAction();
 
-    // Use the appropriate API based on browser
-    if (browser.action) {
-      // Manifest V3 (Chrome)
-      await browser.action.setIcon({
-        tabId: tabId,
-        path: icon,
-      });
-    } else if (browser.browserAction) {
-      // Manifest V2 (Firefox)
-      await browser.browserAction.setIcon({
+    if (browserAction) {
+      await browserAction.setIcon({
         tabId: tabId,
         path: icon,
       });
     }
   } catch (error) {
-    console.error('Error updating icon:', error);
+    log.error('Error updating icon:', error);
   }
 }
 
@@ -166,7 +168,7 @@ async function updateIcon(tabId: number, url: string): Promise<void> {
  */
 async function toggleXdebug(tab: browser.Tabs.Tab): Promise<void> {
   if (!tab.url || !tab.id) {
-    console.error('Invalid tab');
+    log.error('Invalid tab');
     return;
   }
 
@@ -198,7 +200,7 @@ async function handleTabActivated(activeInfo: { tabId: number }): Promise<void> 
       await updateIcon(activeInfo.tabId, tab.url);
     }
   } catch (error) {
-    console.error('Error handling tab activation:', error);
+    log.error('Error handling tab activation:', error);
   }
 }
 
@@ -216,12 +218,9 @@ async function handleTabUpdated(
 }
 
 // Initialize listeners
-if (browser.action) {
-  // Manifest V3 (Chrome)
-  browser.action.onClicked.addListener(handleIconClick);
-} else if (browser.browserAction) {
-  // Manifest V2 (Firefox)
-  browser.browserAction.onClicked.addListener(handleIconClick);
+const browserAction = getBrowserAction();
+if (browserAction) {
+  browserAction.onClicked.addListener(handleIconClick);
 }
 
 browser.tabs.onActivated.addListener(handleTabActivated);
@@ -236,5 +235,5 @@ browser.tabs
     }
   })
   .catch((error) => {
-    console.error('Error initializing icon:', error);
+    log.error('Error initializing icon:', error);
   });

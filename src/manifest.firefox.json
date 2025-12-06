@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Toggle Xdebug",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Toggle Xdebug cookie for debugging PHP applications",
   "permissions": ["cookies", "activeTab", "<all_urls>"],
   "background": {
@@ -23,8 +23,8 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "toggle-xdebug@example.com",
-      "strict_min_version": "57.0"
+      "id": "toggle-xdebug@mortenscheel.com",
+      "strict_min_version": "140.0"
     }
   }
 }

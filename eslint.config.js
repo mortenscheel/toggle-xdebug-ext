@@ -37,7 +37,7 @@ export default [
     },
   },
   {
-    ignores: ['node_modules/', 'dist/', '*.config.js', '*.config.ts', 'generate-icons.js'],
+    ignores: ['node_modules/', 'dist/', '*.config.js', '*.config.ts', 'scripts/'],
   },
   prettierConfig,
 ];

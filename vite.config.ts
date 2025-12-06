@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
-import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync, readdirSync } from 'fs';
+import checker from 'vite-plugin-checker';
 
 export default defineConfig(({ mode }) => {
   const isFirefox = mode === 'firefox';
@@ -22,6 +23,9 @@ export default defineConfig(({ mode }) => {
       },
     },
     plugins: [
+      checker({
+        typescript: true,
+      }),
       {
         name: 'copy-assets',
         closeBundle() {
@@ -43,13 +47,20 @@ export default defineConfig(({ mode }) => {
 
           console.log(`✓ Copied manifest.${target}.json to ${outDir}/manifest.json`);
 
-          // Copy icons directory if it exists
+          // Copy icon PNG files only (exclude README.md and other files)
           const iconsSource = resolve(__dirname, 'src/icons');
           const iconsDest = resolve(outDir, 'icons');
 
           if (existsSync(iconsSource)) {
-            cpSync(iconsSource, iconsDest, { recursive: true });
-            console.log(`✓ Copied icons to ${outDir}/icons`);
+            mkdirSync(iconsDest, { recursive: true });
+            const files = readdirSync(iconsSource);
+            const pngFiles = files.filter((file) => file.endsWith('.png'));
+
+            pngFiles.forEach((file) => {
+              cpSync(resolve(iconsSource, file), resolve(iconsDest, file));
+            });
+
+            console.log(`✓ Copied ${pngFiles.length} icon files to ${outDir}/icons`);
           } else {
             console.warn('⚠ Icons directory not found. Remember to add your icons to src/icons/');
           }
